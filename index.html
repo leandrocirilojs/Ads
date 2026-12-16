@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="App de estudos para ADS com painel de prazos, trabalhos, Pomodoro, flashcards, anotações, calculadora de média e sala virtual 3D/RA para alunos interagirem.">
+  <meta name="theme-color" content="#0f766e">
+  <title>ADS Estudos + Sala RA</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>ADS Estudos <span>+ Sala RA</span></h1>
+      <p>Estudos, trabalhos e uma sala virtual para estudar junto com a turma.</p>
+    </div>
+    <div class="badge" title="Os dados de estudos ficam salvos neste navegador">Salvo neste aparelho</div>
+  </header>
+
+  <nav class="tabs" aria-label="Seções do app">
+    <button class="tab active" data-tab="painel">Painel</button>
+    <button class="tab" data-tab="trabalhos">Trabalhos</button>
+    <button class="tab" data-tab="estudos">Estudos</button>
+    <button class="tab" data-tab="flashcards">Flashcards</button>
+    <button class="tab" data-tab="anotacoes">Anotações</button>
+    <button class="tab" data-tab="media">Média</button>
+    <button class="tab tab-ra" data-tab="sala">Sala RA</button>
+  </nav>
+
+  <main>
+    <!-- ================= PAINEL ================= -->
+    <section id="tab-painel" class="panel active">
+      <div class="stats">
+        <article class="stat"><span>Pendentes</span><strong id="statPending">0</strong></article>
+        <article class="stat danger"><span>Atrasados</span><strong id="statOverdue">0</strong></article>
+        <article class="stat warn"><span>Vencem em 7 dias</span><strong id="statWeek">0</strong></article>
+        <article class="stat"><span>Estudo na semana</span><strong id="statStudy">0 min</strong></article>
+      </div>
+
+      <div class="grid two">
+        <article class="card">
+          <div class="card-head"><h2>Próximos prazos</h2><button class="btn small" data-go="trabalhos">Ver trabalhos</button></div>
+          <div id="upcomingList" class="list"></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2>Disciplinas</h2></div>
+          <p class="hint">Vêm 5 disciplinas modelo de ADS. Edite, exclua e adicione as suas de verdade.</p>
+          <form id="subjectForm" class="form inline-form">
+            <input type="hidden" id="subjectId">
+            <label>Nome<input id="subjectName" required maxlength="60" placeholder="Ex.: Banco de Dados"></label>
+            <label>Professor (opcional)<input id="subjectTeacher" maxlength="60" placeholder="Nome do professor"></label>
+            <label>Cor<input id="subjectColor" type="color" value="#0f766e"></label>
+            <button class="btn primary" type="submit">Salvar disciplina</button>
+            <button class="btn ghost hidden" type="button" id="subjectCancel">Cancelar edição</button>
+          </form>
+          <div id="subjectList" class="list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= TRABALHOS ================= -->
+    <section id="tab-trabalhos" class="panel">
+      <div class="grid sidebar">
+        <article class="card">
+          <h2 id="taskFormTitle">Novo trabalho</h2>
+          <form id="taskForm" class="form">
+            <input type="hidden" id="taskId">
+            <label>Título<input id="taskTitle" required maxlength="120" placeholder="Ex.: Trabalho de SQL — consultas"></label>
+            <label>Disciplina<select id="taskSubject"></select></label>
+            <div class="row">
+              <label>Prazo<input id="taskDue" type="date"></label>
+              <label>Prioridade
+                <select id="taskPriority">
+                  <option value="baixa">Baixa</option>
+                  <option value="media" selected>Média</option>
+                  <option value="alta">Alta</option>
+                </select>
+              </label>
+            </div>
+            <label>Status
+              <select id="taskStatus">
+                <option value="a_fazer">A fazer</option>
+                <option value="fazendo">Fazendo</option>
+                <option value="revisao">Em revisão</option>
+                <option value="entregue">Entregue</option>
+              </select>
+            </label>
+            <label>Roteiro / descrição<textarea id="taskDesc" rows="3" placeholder="O que o professor pediu?"></textarea></label>
+            <label>Checklist (uma etapa por linha)<textarea id="taskChecklist" rows="4" placeholder="Ler o roteiro&#10;Montar a estrutura&#10;Revisar e entregar"></textarea></label>
+            <button class="btn primary" type="submit">Salvar trabalho</button>
+            <button class="btn ghost hidden" type="button" id="taskCancel">Cancelar edição</button>
+          </form>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2>Meus trabalhos</h2></div>
+          <div class="row filters">
+            <input id="taskSearch" type="search" placeholder="Buscar trabalho...">
+            <select id="taskFilter">
+              <option value="todos">Todos os status</option>
+              <option value="pendentes">Pendentes</option>
+              <option value="a_fazer">A fazer</option>
+              <option value="fazendo">Fazendo</option>
+              <option value="revisao">Em revisão</option>
+              <option value="entregue">Entregues</option>
+            </select>
+          </div>
+          <div id="taskList" class="list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= ESTUDOS ================= -->
+    <section id="tab-estudos" class="panel">
+      <div class="grid two">
+        <article class="card pomodoro">
+          <h2>Pomodoro</h2>
+          <div class="timer" id="timerDisplay">25:00</div>
+          <div class="row center">
+            <button class="btn chip" data-minutes="15">15 min</button>
+            <button class="btn chip active" data-minutes="25">25 min</button>
+            <button class="btn chip" data-minutes="50">50 min</button>
+          </div>
+          <div class="form">
+            <label>Disciplina<select id="pomoSubject"></select></label>
+            <label>Tema<input id="pomoTopic" maxlength="100" placeholder="Ex.: JOINs em SQL"></label>
+          </div>
+          <div class="row center">
+            <button class="btn primary" id="pomoStart">Começar</button>
+            <button class="btn" id="pomoPause">Pausar</button>
+            <button class="btn ghost" id="pomoReset">Reiniciar</button>
+          </div>
+          <p class="hint" id="pomoHint">Ao terminar, a sessão é registrada automaticamente.</p>
+        </article>
+        <article class="card">
+          <h2>Registrar estudo já feito</h2>
+          <form id="sessionForm" class="form">
+            <label>Disciplina<select id="sessionSubject"></select></label>
+            <label>Tema<input id="sessionTopic" maxlength="100" placeholder="O que você estudou?"></label>
+            <div class="row">
+              <label>Minutos<input id="sessionMinutes" type="number" min="1" max="1440" value="30" required></label>
+              <label>Data<input id="sessionDate" type="date" required></label>
+            </div>
+            <button class="btn primary" type="submit">Registrar sessão</button>
+          </form>
+          <h3>Últimas sessões</h3>
+          <div id="sessionList" class="list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= FLASHCARDS ================= -->
+    <section id="tab-flashcards" class="panel">
+      <div class="grid sidebar">
+        <article class="card">
+          <h2>Novo flashcard</h2>
+          <form id="cardForm" class="form">
+            <label>Disciplina<select id="cardSubject"></select></label>
+            <label>Pergunta<textarea id="cardQuestion" rows="3" required placeholder="Ex.: O que é uma chave primária?"></textarea></label>
+            <label>Resposta<textarea id="cardAnswer" rows="3" required placeholder="Resposta curta e direta"></textarea></label>
+            <button class="btn primary" type="submit">Adicionar cartão</button>
+          </form>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2>Revisar</h2>
+            <select id="cardFilter" aria-label="Filtrar flashcards"></select>
+          </div>
+          <div id="flashcardList" class="flash-grid"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= ANOTAÇÕES ================= -->
+    <section id="tab-anotacoes" class="panel">
+      <div class="grid sidebar">
+        <article class="card">
+          <h2>Nova anotação</h2>
+          <form id="noteForm" class="form">
+            <label>Título<input id="noteTitle" required maxlength="100" placeholder="Ex.: Comando JOIN"></label>
+            <label>Disciplina<select id="noteSubject"></select></label>
+            <div class="row">
+              <label>Tipo
+                <select id="noteKind"><option value="nota">Anotação</option><option value="codigo">Código / SQL</option></select>
+              </label>
+              <label>Linguagem<input id="noteLang" maxlength="20" placeholder="sql, java, js..."></label>
+            </div>
+            <label>Conteúdo<textarea id="noteContent" rows="7" required placeholder="Escreva aqui..."></textarea></label>
+            <button class="btn primary" type="submit">Salvar anotação</button>
+          </form>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2>Minhas anotações</h2></div>
+          <input id="noteSearch" type="search" placeholder="Buscar anotação ou código...">
+          <div id="noteList" class="list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= MÉDIA ================= -->
+    <section id="tab-media" class="panel">
+      <div class="grid sidebar">
+        <article class="card">
+          <h2>Registrar nota</h2>
+          <form id="gradeForm" class="form">
+            <label>Disciplina<select id="gradeSubject"></select></label>
+            <label>Avaliação<input id="gradeName" required maxlength="80" placeholder="Ex.: Prova 1"></label>
+            <div class="row">
+              <label>Nota (0 a 10)<input id="gradeValue" type="number" step="0.01" min="0" max="10" required></label>
+              <label>Peso<input id="gradeWeight" type="number" step="0.1" min="0.1" value="1" required></label>
+            </div>
+            <button class="btn primary" type="submit">Adicionar nota</button>
+          </form>
+          <h3>Quanto preciso tirar?</h3>
+          <form id="needForm" class="form">
+            <label>Disciplina<select id="needSubject"></select></label>
+            <div class="row">
+              <label>Média desejada<input id="needTarget" type="number" step="0.01" min="0" max="10" value="7"></label>
+              <label>Peso que falta<input id="needWeight" type="number" step="0.1" min="0.1" value="1"></label>
+            </div>
+            <button class="btn" type="submit">Calcular</button>
+            <p class="result" id="needResult"></p>
+          </form>
+        </article>
+        <article class="card">
+          <h2>Médias por disciplina</h2>
+          <div id="gradeList" class="list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= SALA RA ================= -->
+    <section id="tab-sala" class="panel">
+      <div class="room-head card">
+        <div>
+          <h2>Sala virtual 3D / RA da turma</h2>
+          <p class="hint">Um aluno cria a sala e compartilha o código. Os colegas entram com o código, veem os avatares uns dos outros, conversam no chat e desenham juntos na lousa. Sem servidor próprio: a conexão é direta entre os navegadores (WebRTC/PeerJS).</p>
+        </div>
+        <div class="room-status" id="roomStatus">Fora da sala</div>
+      </div>
+
+      <div class="grid room-grid">
+        <div class="room-main">
+          <article class="card room-controls">
+            <div class="row wrap">
+              <label class="grow">Seu nome na sala<input id="roomName" maxlength="24" placeholder="Ex.: Leandro"></label>
+              <label>Cor do avatar<input id="roomColor" type="color" value="#0f766e"></label>
+            </div>
+            <div class="row wrap">
+              <button class="btn primary" id="btnCreateRoom">Criar sala</button>
+              <label class="grow">Código da sala<input id="roomCode" maxlength="6" placeholder="ABC123" autocomplete="off" style="text-transform:uppercase"></label>
+              <button class="btn" id="btnJoinRoom">Entrar com código</button>
+              <button class="btn ghost" id="btnSoloRoom">Testar sozinho</button>
+              <button class="btn danger hidden" id="btnLeaveRoom">Sair da sala</button>
+            </div>
+            <div class="row wrap hidden" id="roomCodeBox">
+              <strong>Código para compartilhar: <span id="roomCodeText" class="code"></span></strong>
+              <button class="btn small" id="btnCopyCode">Copiar código</button>
+              <button class="btn small" id="btnCopyLink">Copiar link com código</button>
+            </div>
+            <p class="hint" id="roomHint">Dica: quem cria a sala precisa manter a aba aberta — é o aparelho dele que repassa as mensagens da turma.</p>
+          </article>
+
+          <article class="card stage-card">
+            <div id="stage" class="stage">
+              <video id="cameraVideo" autoplay playsinline muted class="hidden"></video>
+              <div id="canvasWrap"></div>
+              <div class="stage-overlay" id="stageOverlay">Entre numa sala ou toque em “Testar sozinho” para ver a sala 3D.</div>
+              <div class="touch-controls" aria-label="Controles de movimento">
+                <span></span><button data-move="up" aria-label="Andar para frente">↑</button><span></span>
+                <button data-move="left" aria-label="Andar para esquerda">←</button>
+                <button data-move="down" aria-label="Andar para trás">↓</button>
+                <button data-move="right" aria-label="Andar para direita">→</button>
+              </div>
+            </div>
+            <div class="row wrap stage-actions">
+              <button class="btn ra" id="btnWebXR">Entrar em RA (WebXR)</button>
+              <button class="btn" id="btnCamera">Modo câmera</button>
+              <button class="btn ghost hidden" id="btnStopCamera">Fechar câmera</button>
+              <span class="hint">Mova com WASD/setas ou botões. Arraste na sala para girar a câmera.</span>
+            </div>
+            <p class="hint" id="arHint">RA de verdade (WebXR) só funciona em aparelhos/navegadores compatíveis. Se não der, o “Modo câmera” mostra a sala 3D sobre a imagem da sua câmera — é uma sobreposição, não RA completa. Câmera e WebXR exigem HTTPS (GitHub Pages) ou localhost.</p>
+          </article>
+        </div>
+
+        <aside class="room-side">
+          <article class="card">
+            <h3>Quem está na sala</h3>
+            <div id="participantList" class="list"><p class="empty">Ninguém ainda.</p></div>
+          </article>
+          <article class="card">
+            <h3>Lousa compartilhada</h3>
+            <canvas id="board" width="640" height="400"></canvas>
+            <div class="row wrap">
+              <label>Cor do giz<input id="boardColor" type="color" value="#ffffff"></label>
+              <button class="btn small" id="btnClearBoard">Apagar lousa</button>
+            </div>
+            <p class="hint">Desenhe com o dedo ou mouse. Todo mundo na sala vê ao mesmo tempo — inclusive na lousa da sala 3D.</p>
+          </article>
+          <article class="card chat-card">
+            <h3>Chat da sala</h3>
+            <div id="chatMessages" class="chat"></div>
+            <form id="chatForm" class="row">
+              <input id="chatInput" class="grow" maxlength="300" placeholder="Mensagem para a turma..." autocomplete="off">
+              <button class="btn primary" type="submit">Enviar</button>
+            </form>
+          </article>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>ADS Estudos + Sala RA — projeto estático para GitHub Pages. Seus dados de estudo ficam no seu navegador (localStorage); na sala, só nome, avatar, chat e desenhos trafegam entre os colegas conectados.</p>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/protocol.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/room3d.js"></script>
+  <script src="js/peer-room.js"></script>
+</body>
+</html>
