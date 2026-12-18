@@ -106,15 +106,25 @@ progress{width:100%;height:.6rem}
 .room-main,.room-side{display:grid;gap:1rem;align-content:start}
 .code{font-family:ui-monospace,Consolas,monospace;font-size:1.25rem;letter-spacing:.12em;color:var(--accent)}
 .stage-card{padding:.7rem}
-.stage{position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#1e1b4b,#0f766e);aspect-ratio:4/3;min-height:300px}
-@media(max-width:640px){.stage{aspect-ratio:3/3.4}}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#bae6fd,#0f766e);aspect-ratio:16/10;min-height:430px;box-shadow:inset 0 0 0 1px rgba(15,60,52,.16),0 14px 36px rgba(15,60,52,.16);touch-action:none;user-select:none;-webkit-user-select:none}
+@media(max-width:760px){.stage{aspect-ratio:4/5;min-height:480px;max-height:72vh}}
+.stage:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:0;max-height:none}
 #canvasWrap,#canvasWrap canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 #cameraVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .stage.camera-on #canvasWrap{z-index:2}
-.stage-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:2rem;color:#fff;font-weight:700;background:rgba(10,20,18,.35);z-index:3;pointer-events:none}
-.touch-controls{position:absolute;right:.7rem;bottom:.7rem;z-index:4;display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);gap:5px}
-.touch-controls button{border:1px solid rgba(255,255,255,.5);background:rgba(10,25,22,.55);color:#fff;border-radius:12px;font-size:1.15rem;cursor:pointer;touch-action:none}
-.touch-controls button:active{background:var(--brand)}
+.stage-hud{position:absolute;top:.75rem;left:.75rem;z-index:5;display:flex;gap:.35rem;padding:.32rem;border:1px solid rgba(255,255,255,.48);border-radius:999px;background:rgba(8,25,23,.58);backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.stage-hud button{border:0;background:transparent;color:#fff;padding:.42rem .72rem;border-radius:999px;font-size:.82rem;font-weight:800;cursor:pointer;white-space:nowrap}
+.stage-hud button.active{background:#fff;color:#115e59}
+.stage-overlay{position:absolute;left:50%;bottom:1rem;transform:translateX(-50%);z-index:4;width:min(92%,620px);padding:.72rem 1rem;border:1px solid rgba(255,255,255,.42);border-radius:999px;text-align:center;color:#fff;font-size:.9rem;font-weight:750;background:rgba(8,25,23,.66);backdrop-filter:blur(10px);box-shadow:0 10px 28px rgba(0,0,0,.2);pointer-events:none}
+.joystick{position:absolute;left:1rem;bottom:1rem;z-index:5;width:118px;height:118px;border-radius:50%;touch-action:none;cursor:pointer}
+.joystick-ring{position:absolute;inset:0;border:2px solid rgba(255,255,255,.58);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.10) 0 34%,rgba(8,25,23,.30) 35% 100%);box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 0 24px rgba(255,255,255,.12);backdrop-filter:blur(6px)}
+.joystick-ring::before,.joystick-ring::after{content:"";position:absolute;background:rgba(255,255,255,.28);left:50%;top:50%;transform:translate(-50%,-50%)}
+.joystick-ring::before{width:68%;height:1px}
+.joystick-ring::after{width:1px;height:68%}
+.joystick-knob{position:absolute;left:50%;top:50%;width:52px;height:52px;border:2px solid rgba(255,255,255,.82);border-radius:50%;background:linear-gradient(145deg,#2dd4bf,#0f766e);box-shadow:0 8px 20px rgba(0,0,0,.28),inset 0 2px 5px rgba(255,255,255,.45);transform:translate(-50%,-50%);pointer-events:none}
+.joystick.active .joystick-knob{background:linear-gradient(145deg,#a78bfa,#7c3aed)}
+.camera-tip{position:absolute;right:.85rem;bottom:.9rem;z-index:4;max-width:190px;padding:.45rem .65rem;border-radius:999px;color:#fff;background:rgba(8,25,23,.52);backdrop-filter:blur(8px);font-size:.76rem;font-weight:700;text-align:center;pointer-events:none}
+@media(max-width:560px){.stage-hud{top:.55rem;left:.55rem}.stage-hud button{padding:.38rem .55rem;font-size:.76rem}.joystick{width:104px;height:104px;left:.7rem;bottom:.7rem}.camera-tip{display:none}.stage-overlay{bottom:8.2rem;font-size:.82rem}}
 .stage-actions{margin-top:.7rem;align-items:center}
 #board{width:100%;height:auto;background:#14532d;border:6px solid #7c4a21;border-radius:8px;touch-action:none;cursor:crosshair}
 .chat{height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;padding:.7rem;display:flex;flex-direction:column;gap:.45rem;background:#fbfdfc;margin-bottom:.6rem}
