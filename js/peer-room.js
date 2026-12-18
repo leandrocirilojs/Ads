@@ -91,8 +91,8 @@
     bctx.fillStyle = '#14532d';
     bctx.fillRect(0, 0, board.width, board.height);
     bctx.fillStyle = 'rgba(255,255,255,0.75)';
-    bctx.font = 'bold 26px system-ui, sans-serif';
-    bctx.fillText('Lousa da turma', 24, 42);
+    bctx.font = 'bold 44px system-ui, sans-serif';
+    bctx.fillText('Lousa da turma', 36, 62);
   }
   function drawStroke(s) {
     bctx.strokeStyle = s.color;
@@ -371,7 +371,7 @@
       }, 12000);
 
       hostConn.on('open', function () {
-        var pos = { x: Math.random() * 4 - 2, z: 3.2 };
+        var pos = { x: Math.random() * 2 - 1, z: 3.85 };
         hostConn.send({ type: 'hello', name: myName, color: myColor, x: pos.x, z: pos.z });
       });
       hostConn.on('data', function (msg) {
@@ -428,8 +428,8 @@
     participants = {};
     participants[myId] = { name: myName, color: myColor, host: true };
     var bots = [
-      { id: 'bot-1', name: 'Colega (simulação)', color: '#2563eb', x: -2.5, z: 0.5 },
-      { id: 'bot-2', name: 'Colega (simulação)', color: '#db2777', x: 2.8, z: -0.8 }
+      { id: 'bot-1', name: 'Colega (simulação)', color: '#2563eb', x: -1.15, z: 0.55 },
+      { id: 'bot-2', name: 'Colega (simulação)', color: '#db2777', x: 1.35, z: -3.55 }
     ];
     bots.forEach(function (b) {
       participants[b.id] = { name: b.name, color: b.color, host: false };
@@ -439,10 +439,18 @@
     setHint('Modo solo: os dois colegas são simulação, só para você testar a sala, o chat e a lousa sem internet. Para interagir de verdade, crie uma sala e compartilhe o código.');
     addChat(null, 'Modo solo ligado. Os colegas aqui são simulação — crie uma sala para chamar a turma de verdade.', 'system');
     botTimer = setInterval(function () {
-      bots.forEach(function (b) {
-        b.x = Math.max(-5.5, Math.min(5.5, b.x + (Math.random() * 3 - 1.5)));
-        b.z = Math.max(-3.4, Math.min(3.8, b.z + (Math.random() * 2.4 - 1.2)));
-        window.Room3D.updateRemote(b.id, b.x, b.z, Math.random() * Math.PI * 2);
+      bots.forEach(function (b, index) {
+        var oldX = b.x, oldZ = b.z;
+        if (index === 0) {
+          // Corredor central, sem atravessar as mesas.
+          b.x = Math.max(-1.35, Math.min(1.35, b.x + (Math.random() * 1.7 - 0.85)));
+          b.z = Math.max(-3.45, Math.min(3.65, b.z + (Math.random() * 2.6 - 1.3)));
+        } else {
+          // Área livre em frente à lousa.
+          b.x = Math.max(-3.7, Math.min(3.7, b.x + (Math.random() * 2.8 - 1.4)));
+          b.z = Math.max(-3.75, Math.min(-3.25, b.z + (Math.random() * 0.45 - 0.22)));
+        }
+        window.Room3D.updateRemote(b.id, b.x, b.z, Math.atan2(b.x - oldX, b.z - oldZ));
       });
     }, 2600);
   }
