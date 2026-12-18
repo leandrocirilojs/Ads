@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="App de estudos para ADS com painel de prazos, trabalhos, Pomodoro, flashcards, anotações, calculadora de média e sala virtual 3D/RA para alunos interagirem.">
   <meta name="theme-color" content="#0f766e">
-  <title>ADS Estudos + Sala RA</title>
+  <title>ADS Estudos + Sala RA 3D v2</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <header class="topbar">
     <div>
-      <h1>ADS Estudos <span>+ Sala RA</span></h1>
+      <h1>ADS Estudos <span>+ Sala RA 3D v2</span></h1>
       <p>Estudos, trabalhos e uma sala virtual para estudar junto com a turma.</p>
     </div>
     <div class="badge" title="Os dados de estudos ficam salvos neste navegador">Salvo neste aparelho</div>
@@ -231,7 +231,7 @@
     <section id="tab-sala" class="panel">
       <div class="room-head card">
         <div>
-          <h2>Sala virtual 3D / RA da turma</h2>
+          <h2>Sala virtual 3D / RA da turma — versão nova</h2>
           <p class="hint">Um aluno cria a sala e compartilha o código. Os colegas entram com o código, veem os avatares uns dos outros, conversam no chat e desenham juntos na lousa. Sem servidor próprio: a conexão é direta entre os navegadores (WebRTC/PeerJS).</p>
         </div>
         <div class="room-status" id="roomStatus">Fora da sala</div>
@@ -263,19 +263,25 @@
             <div id="stage" class="stage">
               <video id="cameraVideo" autoplay playsinline muted class="hidden"></video>
               <div id="canvasWrap"></div>
-              <div class="stage-overlay" id="stageOverlay">Entre numa sala ou toque em “Testar sozinho” para ver a sala 3D.</div>
-              <div class="touch-controls" aria-label="Controles de movimento">
-                <span></span><button data-move="up" aria-label="Andar para frente">↑</button><span></span>
-                <button data-move="left" aria-label="Andar para esquerda">←</button>
-                <button data-move="down" aria-label="Andar para trás">↓</button>
-                <button data-move="right" aria-label="Andar para direita">→</button>
+              <div class="stage-hud" aria-label="Controles da câmera 3D">
+                <button type="button" data-camera-view="follow" class="active">Seguir</button>
+                <button type="button" data-camera-view="overview">Sala toda</button>
+                <button type="button" data-camera-view="board">Lousa</button>
               </div>
+              <div class="stage-overlay" id="stageOverlay">Pré-visualização da sala nova. Entre numa sala ou toque em “Testar sozinho” para controlar seu avatar.</div>
+              <div id="joystick3d" class="joystick" aria-label="Joystick para andar pela sala">
+                <span class="joystick-ring"></span>
+                <span id="joystickKnob3d" class="joystick-knob"></span>
+              </div>
+              <div class="camera-tip">Arraste para girar a câmera · pinça para zoom</div>
             </div>
             <div class="row wrap stage-actions">
               <button class="btn ra" id="btnWebXR">Entrar em RA (WebXR)</button>
               <button class="btn" id="btnCamera">Modo câmera</button>
               <button class="btn ghost hidden" id="btnStopCamera">Fechar câmera</button>
-              <span class="hint">Mova com WASD/setas ou botões. Arraste na sala para girar a câmera.</span>
+              <button class="btn" id="btnQuality3d" type="button">Qualidade: equilibrada</button>
+              <button class="btn" id="btnFullscreen3d" type="button">Tela cheia</button>
+              <span class="hint">Ande com o joystick ou WASD/setas. Segure Shift para correr. Arraste na sala para girar a câmera e use a pinça ou a rodinha para zoom.</span>
             </div>
             <p class="hint" id="arHint">RA de verdade (WebXR) só funciona em aparelhos/navegadores compatíveis. Se não der, o “Modo câmera” mostra a sala 3D sobre a imagem da sua câmera — é uma sobreposição, não RA completa. Câmera e WebXR exigem HTTPS (GitHub Pages) ou localhost.</p>
           </article>
@@ -288,7 +294,7 @@
           </article>
           <article class="card">
             <h3>Lousa compartilhada</h3>
-            <canvas id="board" width="640" height="400"></canvas>
+            <canvas id="board" width="1024" height="368"></canvas>
             <div class="row wrap">
               <label>Cor do giz<input id="boardColor" type="color" value="#ffffff"></label>
               <button class="btn small" id="btnClearBoard">Apagar lousa</button>
