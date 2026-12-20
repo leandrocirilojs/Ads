@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="App de estudos para ADS com painel de prazos, trabalhos, Pomodoro, flashcards, anotações, calculadora de média e sala virtual 3D/RA para alunos interagirem.">
   <meta name="theme-color" content="#0f766e">
-  <title>ADS Estudos + Sala RA 3D v3</title>
+  <title>ADS Estudos + Sala RA 3D v4</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -231,7 +231,7 @@
     <section id="tab-sala" class="panel">
       <div class="room-head card">
         <div>
-          <h2>Sala virtual 3D / RA da turma — personagens personalizáveis</h2>
+          <h2>Sala virtual 3D / RA da turma — personagens realistas</h2>
           <p class="hint">Um aluno cria a sala e compartilha o código. Os colegas entram com o código, veem os avatares uns dos outros, conversam no chat e desenham juntos na lousa. Sem servidor próprio: a conexão é direta entre os navegadores (WebRTC/PeerJS).</p>
         </div>
         <div class="room-status" id="roomStatus">Fora da sala</div>
@@ -292,9 +292,9 @@
             <div class="avatar-card-head">
               <div>
                 <h3>Personalizar personagem</h3>
-                <p class="hint">As mudanças aparecem na hora, ficam salvas neste aparelho e os colegas veem seu personagem assim na sala.</p>
+                <p class="hint">Personagem humano detalhado, gerado no seu aparelho. As mudanças levam alguns segundos, ficam salvas neste aparelho e os colegas veem seu personagem assim na sala.</p>
               </div>
-              <span class="avatar-badge">Novo</span>
+              <span class="avatar-badge">Realista</span>
             </div>
 
             <div class="avatar-presets" aria-label="Estilos prontos">
@@ -360,6 +360,12 @@
             <div class="avatar-section">
               <h4>Corpo e roupa</h4>
               <div class="avatar-grid">
+                <label>Base do corpo
+                  <select data-avatar-field="bodyBase">
+                    <option value="neutral">Neutra</option><option value="male">Masculina</option>
+                    <option value="female">Feminina</option>
+                  </select>
+                </label>
                 <label>Tipo de corpo
                   <select data-avatar-field="bodyType">
                     <option value="slim">Magro</option><option value="average">Médio</option>
@@ -433,11 +439,17 @@
     <p>ADS Estudos + Sala RA — projeto estático para GitHub Pages. Seus dados de estudo ficam no seu navegador (localStorage); na sala, só nome, avatar, chat e desenhos trafegam entre os colegas conectados.</p>
   </footer>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="js/protocol.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/room3d.js"></script>
-  <script src="js/peer-room.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+        "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+        "ara3d": "https://cdn.jsdelivr.net/npm/ara3d@0.30.0/dist/index.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/bootstrap.js"></script>
 </body>
 </html>
