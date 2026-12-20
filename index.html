@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="App de estudos para ADS com painel de prazos, trabalhos, Pomodoro, flashcards, anotações, calculadora de média e sala virtual 3D/RA para alunos interagirem.">
   <meta name="theme-color" content="#0f766e">
-  <title>ADS Estudos + Sala RA 3D v2</title>
+  <title>ADS Estudos + Sala RA 3D v3</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -231,7 +231,7 @@
     <section id="tab-sala" class="panel">
       <div class="room-head card">
         <div>
-          <h2>Sala virtual 3D / RA da turma — versão nova</h2>
+          <h2>Sala virtual 3D / RA da turma — personagens personalizáveis</h2>
           <p class="hint">Um aluno cria a sala e compartilha o código. Os colegas entram com o código, veem os avatares uns dos outros, conversam no chat e desenham juntos na lousa. Sem servidor próprio: a conexão é direta entre os navegadores (WebRTC/PeerJS).</p>
         </div>
         <div class="room-status" id="roomStatus">Fora da sala</div>
@@ -242,7 +242,7 @@
           <article class="card room-controls">
             <div class="row wrap">
               <label class="grow">Seu nome na sala<input id="roomName" maxlength="24" placeholder="Ex.: Leandro"></label>
-              <label>Cor do avatar<input id="roomColor" type="color" value="#0f766e"></label>
+              <label>Cor da roupa<input id="roomColor" type="color" value="#0f766e"></label>
             </div>
             <div class="row wrap">
               <button class="btn primary" id="btnCreateRoom">Criar sala</button>
@@ -268,7 +268,7 @@
                 <button type="button" data-camera-view="overview">Sala toda</button>
                 <button type="button" data-camera-view="board">Lousa</button>
               </div>
-              <div class="stage-overlay" id="stageOverlay">Pré-visualização da sala nova. Entre numa sala ou toque em “Testar sozinho” para controlar seu avatar.</div>
+              <div class="stage-overlay" id="stageOverlay">Pré-visualização do seu personagem. Personalize ao lado e entre numa sala ou toque em “Testar sozinho”.</div>
               <div id="joystick3d" class="joystick" aria-label="Joystick para andar pela sala">
                 <span class="joystick-ring"></span>
                 <span id="joystickKnob3d" class="joystick-knob"></span>
@@ -288,6 +288,121 @@
         </div>
 
         <aside class="room-side">
+          <article class="card avatar-card">
+            <div class="avatar-card-head">
+              <div>
+                <h3>Personalizar personagem</h3>
+                <p class="hint">As mudanças aparecem na hora, ficam salvas neste aparelho e os colegas veem seu personagem assim na sala.</p>
+              </div>
+              <span class="avatar-badge">Novo</span>
+            </div>
+
+            <div class="avatar-presets" aria-label="Estilos prontos">
+              <button class="btn small" type="button" data-avatar-preset="student">Estudante</button>
+              <button class="btn small" type="button" data-avatar-preset="casual">Casual</button>
+              <button class="btn small" type="button" data-avatar-preset="professional">Profissional</button>
+              <button class="btn small" type="button" data-avatar-preset="sport">Esportivo</button>
+              <button class="btn small ghost" type="button" id="btnRandomAvatar">Aleatório</button>
+              <button class="btn small ghost" type="button" id="btnResetAvatar">Restaurar</button>
+            </div>
+
+            <div class="avatar-section">
+              <h4>Pele e rosto</h4>
+              <div class="skin-swatches" aria-label="Tom de pele">
+                <button type="button" data-skin="#ffe0bd" style="background:#ffe0bd" aria-label="Pele bem clara"></button>
+                <button type="button" data-skin="#f2c49b" style="background:#f2c49b" aria-label="Pele clara"></button>
+                <button type="button" data-skin="#d99a68" style="background:#d99a68" aria-label="Pele morena clara"></button>
+                <button type="button" data-skin="#c68863" style="background:#c68863" aria-label="Pele morena"></button>
+                <button type="button" data-skin="#a96b43" style="background:#a96b43" aria-label="Pele morena escura"></button>
+                <button type="button" data-skin="#7c4a2d" style="background:#7c4a2d" aria-label="Pele negra"></button>
+                <button type="button" data-skin="#5b3520" style="background:#5b3520" aria-label="Pele negra escura"></button>
+              </div>
+              <div class="avatar-grid">
+                <label>Tom exato<input type="color" data-avatar-field="skinTone" value="#c68863"></label>
+                <label>Formato do rosto
+                  <select data-avatar-field="faceShape">
+                    <option value="oval">Oval</option><option value="round">Redondo</option>
+                    <option value="square">Quadrado</option><option value="long">Alongado</option>
+                  </select>
+                </label>
+                <label>Cor dos olhos<input type="color" data-avatar-field="eyeColor" value="#3b2314"></label>
+                <label class="check-label"><input type="checkbox" data-avatar-field="freckles"> Sardas</label>
+              </div>
+            </div>
+
+            <div class="avatar-section">
+              <h4>Cabelo e acessórios do rosto</h4>
+              <div class="avatar-grid">
+                <label>Cabelo
+                  <select data-avatar-field="hairStyle">
+                    <option value="short">Curto</option><option value="buzz">Raspado</option>
+                    <option value="curly">Cacheado</option><option value="long">Longo</option>
+                    <option value="bun">Coque</option><option value="ponytail">Rabo de cavalo</option>
+                    <option value="mohawk">Moicano</option><option value="bald">Careca</option>
+                  </select>
+                </label>
+                <label>Cor do cabelo<input type="color" data-avatar-field="hairColor" value="#241611"></label>
+                <label>Barba
+                  <select data-avatar-field="facialHair">
+                    <option value="none">Sem barba</option><option value="mustache">Bigode</option>
+                    <option value="beard">Barba cheia</option><option value="goatee">Cavanhaque</option>
+                  </select>
+                </label>
+                <label>Óculos
+                  <select data-avatar-field="glasses">
+                    <option value="none">Sem óculos</option><option value="round">Redondo</option>
+                    <option value="square">Quadrado</option><option value="sunglasses">De sol</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div class="avatar-section">
+              <h4>Corpo e roupa</h4>
+              <div class="avatar-grid">
+                <label>Tipo de corpo
+                  <select data-avatar-field="bodyType">
+                    <option value="slim">Magro</option><option value="average">Médio</option>
+                    <option value="athletic">Atlético</option><option value="broad">Largo</option>
+                  </select>
+                </label>
+                <label>Altura <span id="avatarHeightValue">1,78 m</span>
+                  <input type="range" min="0.90" max="1.10" step="0.01" data-avatar-field="height" value="1">
+                </label>
+                <label>Parte de cima
+                  <select data-avatar-field="outfit">
+                    <option value="hoodie">Moletom</option><option value="tshirt">Camiseta</option>
+                    <option value="shirt">Camisa</option><option value="jacket">Jaqueta</option>
+                    <option value="sweater">Suéter</option>
+                  </select>
+                </label>
+                <label>Cor da roupa<input type="color" data-avatar-field="shirtColor" value="#0f766e"></label>
+                <label>Parte de baixo
+                  <select data-avatar-field="pantsStyle">
+                    <option value="jeans">Calça jeans</option><option value="jogger">Calça jogger</option>
+                    <option value="shorts">Bermuda</option>
+                  </select>
+                </label>
+                <label>Cor da calça<input type="color" data-avatar-field="pantsColor" value="#24344d"></label>
+                <label>Calçado
+                  <select data-avatar-field="shoeStyle">
+                    <option value="sneakers">Tênis</option><option value="boots">Bota</option>
+                    <option value="slipons">Slip-on</option>
+                  </select>
+                </label>
+                <label>Cor do calçado<input type="color" data-avatar-field="shoeColor" value="#f8fafc"></label>
+                <label>Acessório
+                  <select data-avatar-field="accessory">
+                    <option value="backpack">Mochila</option><option value="none">Nenhum</option>
+                    <option value="cap">Boné</option><option value="headphones">Fone de ouvido</option>
+                    <option value="earrings">Brincos</option>
+                  </select>
+                </label>
+                <label>Cor do acessório<input type="color" data-avatar-field="accessoryColor" value="#134e4a"></label>
+              </div>
+            </div>
+          </article>
+
           <article class="card">
             <h3>Quem está na sala</h3>
             <div id="participantList" class="list"><p class="empty">Ninguém ainda.</p></div>
