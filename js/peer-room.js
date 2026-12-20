@@ -112,7 +112,7 @@
   }
   function scheduleAvatarRefresh() {
     if (avatarRefreshTimer) clearTimeout(avatarRefreshTimer);
-    avatarRefreshTimer = setTimeout(function () { refreshOwnAvatar(true); }, 180);
+    avatarRefreshTimer = setTimeout(function () { refreshOwnAvatar(true); }, 650);
   }
   function setMyAvatar(avatar) {
     myAvatar = P.sanitizeAvatar(avatar, myColor);
