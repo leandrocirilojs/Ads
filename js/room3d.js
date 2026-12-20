@@ -101,7 +101,7 @@
     canvas.height = height;
     draw(canvas.getContext('2d'), width, height);
     const texture = new THREE.CanvasTexture(canvas);
-    texture.encoding = THREE.sRGBEncoding;
+    if ('colorSpace' in texture) texture.colorSpace = THREE.SRGBColorSpace; else texture.encoding = THREE.sRGBEncoding;
     texture.anisotropy = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
     if (repeatX || repeatY) {
       texture.wrapS = THREE.RepeatWrapping;
@@ -549,7 +549,7 @@
     ctx.textBaseline = 'middle';
     ctx.fillText(label, x + pillWidth / 2 + 22, 66, 390);
     const texture = new THREE.CanvasTexture(canvas);
-    texture.encoding = THREE.sRGBEncoding;
+    if ('colorSpace' in texture) texture.colorSpace = THREE.SRGBColorSpace; else texture.encoding = THREE.sRGBEncoding;
     texture.anisotropy = 4;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
       map: texture,
@@ -601,7 +601,7 @@
           geometries: []
         });
       }
-      const inverse = new THREE.Matrix4().getInverse(root.matrixWorld);
+      const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
       const relative = inverse.multiply(child.matrixWorld);
       let geometry = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
       geometry.applyMatrix4(relative);
@@ -651,7 +651,7 @@
     return Object.assign({
       skinTone: '#c68863', faceShape: 'oval', eyeColor: '#3b2314',
       hairStyle: 'short', hairColor: '#241611', facialHair: 'none',
-      glasses: 'none', bodyType: 'average', height: 1, outfit: 'hoodie',
+      glasses: 'none', bodyBase: 'neutral', bodyType: 'average', height: 1, outfit: 'hoodie',
       shirtColor: fallbackColor || '#0f766e', pantsStyle: 'jeans',
       pantsColor: '#24344d', shoeStyle: 'sneakers', shoeColor: '#f8fafc',
       accessory: 'backpack', accessoryColor: '#134e4a', freckles: false
@@ -729,7 +729,318 @@
    * Não é um modelo fotogramétrico: é geometria procedural detalhada,
    * feita para continuar leve e funcionar sem baixar arquivos externos.
    */
+    /*
+   * Personagens realistas (v4): gerados no aparelho com ara3d a partir
+   * dos dados CC0 do MakeHuman — corpo humano de verdade, pele com
+   * textura fotográfica, cabelo, roupas com caimento e animação de
+   * andar/correr capturada. O personagem procedural da v3 aparece na
+   * hora como reserva enquanto o realista é gerado (alguns segundos)
+   * e continua sendo usado se o gerador não carregar.
+   */
+  const realisticCache = new Map();
+  let realisticQueue = Promise.resolve();
+  let realisticWarned = false;
+
+  function hexRgb(hex) {
+    const value = parseInt(String(hex || '#000000').slice(1), 16);
+    return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };
+  }
+  function mixHex(hex, target, amount) {
+    const a = hexRgb(hex), b = hexRgb(target);
+    const channel = function (x, y) {
+      return Math.round(x + (y - x) * amount).toString(16).padStart(2, '0');
+    };
+    return '#' + channel(a.r, b.r) + channel(a.g, b.g) + channel(a.b, b.b);
+  }
+  function luminance(hex) {
+    const c = hexRgb(hex);
+    return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
+  }
+  function nearestEyeColor(hex) {
+    const options = {
+      '#1f130c': 'blackbrown', '#2b1a12': 'darkbrown', '#3b2314': 'brown',
+      '#6b4423': 'brownlight', '#15803d': 'green', '#2563eb': 'blue',
+      '#64748b': 'grey', '#0ea5e9': 'lightblue'
+    };
+    let best = 'darkbrown', bestDist = Infinity;
+    const c = hexRgb(hex);
+    Object.keys(options).forEach(function (key) {
+      const o = hexRgb(key);
+      const dist = (c.r - o.r) ** 2 + (c.g - o.g) ** 2 + (c.b - o.b) ** 2;
+      if (dist < bestDist) { bestDist = dist; best = options[key]; }
+    });
+    return best;
+  }
+
+  function araCharacterInput(name, cfg) {
+    const gender = cfg.bodyBase === 'male' ? 0.86 : cfg.bodyBase === 'female' ? 0.14 : 0.5;
+    const female = gender < 0.5;
+    const tone = luminance(cfg.skinTone);
+    const skinBase = tone > 0.62
+      ? (female ? 'young_caucasian_female' : 'young_caucasian_male')
+      : tone > 0.42
+        ? (female ? 'young_caucasian_female2' : 'young_caucasian_male2')
+        : (female ? 'young_african_female' : 'young_african_male');
+    const mix = tone > 0.62
+      ? { african: 0.08, asian: 0.17, caucasian: 0.75 }
+      : tone > 0.42
+        ? { african: 0.32, asian: 0.16, caucasian: 0.52 }
+        : { african: 0.78, asian: 0.04, caucasian: 0.18 };
+    const body = {
+      slim: { muscle: 0.32, weight: 0.30 },
+      average: { muscle: 0.50, weight: 0.48 },
+      athletic: { muscle: 0.78, weight: 0.46 },
+      broad: { muscle: 0.62, weight: 0.80 }
+    }[cfg.bodyType] || { muscle: 0.5, weight: 0.48 };
+    const hair = {
+      short: female ? 'bob02' : 'short02', buzz: 'buzz', curly: 'afro01',
+      long: 'long01', bun: 'rehmanpolanski_hair_bun_brown',
+      ponytail: 'ponytail01', mohawk: 'mohawk', bald: 'none'
+    }[cfg.hairStyle] || 'short02';
+    const facialHair = {
+      none: 'none', mustache: 'mustache', beard: 'short_beard', goatee: 'goatee'
+    }[cfg.facialHair] || 'none';
+    const tops = {
+      hoodie: { top: 'oversized_tee', jacket: 'none' },
+      tshirt: { top: 'oversized_tee', jacket: 'none' },
+      shirt: { top: female ? 'silk_blouse' : 'school_shirt', jacket: 'none' },
+      jacket: { top: 'oversized_tee', jacket: 'racing_jacket' },
+      sweater: { top: 'uniform_shirt_long', jacket: 'none' }
+    };
+    const topChoice = tops[cfg.outfit] || tops.hoodie;
+    const accessories = [];
+    if (cfg.accessory === 'headphones') accessories.push('headphones');
+    if (cfg.glasses === 'sunglasses') accessories.push('sunglasses');
+    const faceModifiers = {
+      oval: { 'head/head-oval': 0.65 },
+      round: { 'head/head-round': 0.65, 'head/head-fat': 0.25 },
+      square: { 'head/head-square': 0.65, 'head/head-rectangular': 0.35 },
+      long: { 'head/head-oval': 0.45, 'head/head-scale-depth': 0.25 }
+    }[cfg.faceShape] || {};
+    return {
+      params: {
+        name: name,
+        seed: hashCode(name + cfg.faceShape + cfg.bodyBase) % 100000,
+        gender: gender,
+        ageYears: 24,
+        muscle: body.muscle,
+        weight: body.weight,
+        height: clamp(0.5 + (cfg.height - 1) * 2.2, 0.08, 0.92),
+        proportions: 0.62,
+        attractiveness: 0.56,
+        african: mix.african, asian: mix.asian, caucasian: mix.caucasian,
+        skin: skinBase,
+        skinTint: mixHex(cfg.skinTone, '#ffffff', 0.50),
+        eyes: nearestEyeColor(cfg.eyeColor),
+        hair: hair,
+        hairTint: cfg.hairColor,
+        hairColor: cfg.hairColor,
+        facialHair: female && cfg.bodyBase === 'female' ? 'none' : facialHair,
+        beardColor: cfg.hairColor,
+        outfit: 'none',
+        top: topChoice.top,
+        jacket: topChoice.jacket,
+        bottom: { jeans: 'baggy_jeans', jogger: 'techwear_pants', shorts: 'cargo_shorts' }[cfg.pantsStyle] || 'baggy_jeans',
+        shoes: { sneakers: 'sneakers', boots: 'combat_boots', slipons: 'loafers' }[cfg.shoeStyle] || 'sneakers',
+        hat: cfg.accessory === 'cap' ? 'baseball_cap' : 'none',
+        carry: cfg.accessory === 'backpack' ? 'backpack' : 'none',
+        accessories: accessories,
+        earrings: cfg.accessory === 'earrings' ? 'small_hoops' : 'none',
+        earringMetal: 'gold',
+        modifiers: faceModifiers,
+        expression: 'neutral',
+        rig: 'game',
+        faceBones: true,
+        faceShapes: true
+      },
+      colors: {
+        top: cfg.shirtColor,
+        jacket: cfg.shirtColor,
+        outfit: cfg.shirtColor,
+        bottom: cfg.pantsColor,
+        shoes: cfg.shoeColor,
+        carry: cfg.accessoryColor
+      }
+    };
+  }
+
+  function makeGlassesOverlay(style) {
+    const group = new THREE.Group();
+    const frame = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.35, metalness: 0.35 });
+    const lens = new THREE.MeshStandardMaterial({
+      color: 0xbfdbfe, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.22
+    });
+    [-1, 1].forEach(function (side) {
+      let rim;
+      if (style === 'round') {
+        rim = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0035, 8, 28), frame);
+      } else {
+        rim = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.042, 0.004), frame);
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.034, 0.002), lens);
+        glass.position.z = 0.001;
+        rim.add(glass);
+      }
+      rim.position.set(0.036 * side, 0, 0);
+      group.add(rim);
+      const temple = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.004, 0.11), frame);
+      temple.position.set(0.070 * side, 0.012, -0.052);
+      group.add(temple);
+    });
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.004, 0.004), frame);
+    bridge.position.y = 0.010;
+    group.add(bridge);
+    return group;
+  }
+
+  function attachRealistic(group, cfg, hero, isClone) {
+    if (group.userData.disposed) return;
+    const placeholder = group.userData.placeholder;
+    if (placeholder) {
+      disposeAvatar(placeholder);
+      group.userData.placeholder = null;
+    }
+    const scene = isClone && window.SkeletonUtils
+      ? window.SkeletonUtils.clone(hero.scene)
+      : hero.scene;
+    scene.traverse(function (object) {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+        object.frustumCulled = false;
+      }
+    });
+    group.add(scene);
+    const mixer = new THREE.AnimationMixer(scene);
+    const actions = {};
+    ['idle', 'walk', 'run'].forEach(function (id) {
+      const clip = hero.clip(id);
+      if (!clip) return;
+      const action = mixer.clipAction(clip);
+      action.enabled = true;
+      action.setEffectiveWeight(id === 'idle' ? 1 : 0);
+      action.play();
+      actions[id] = action;
+    });
+    let glasses = null, headBone = null;
+    if (cfg.glasses === 'round' || cfg.glasses === 'square') {
+      glasses = makeGlassesOverlay(cfg.glasses);
+      scene.add(glasses);
+      scene.traverse(function (object) {
+        if (object.isBone && object.name === 'Head') headBone = object;
+      });
+    }
+    if (group.userData.nameSprite) {
+      group.userData.nameSprite.position.y = hero.height + 0.26;
+      group.userData.nameSprite.visible = true;
+    }
+    group.userData.avatar = null;
+    window.__adsRealisticCount = (window.__adsRealisticCount || 0) + 1;
+    group.userData.realistic = {
+      hero: hero, scene: scene, mixer: mixer, actions: actions,
+      isClone: isClone, speed: 0, glasses: glasses, headBone: headBone,
+      blinkOffset: Math.random() * 4
+    };
+  }
+
+  function queueRealistic(group, name, cfg) {
+    if (!window.Ara3D || !window.Ara3D.createCharacter) return;
+    const input = araCharacterInput(name, cfg);
+    const key = JSON.stringify(input) + '|' + qualityIndex;
+    group.userData.realisticKey = key;
+    realisticQueue = realisticQueue.then(async function () {
+      if (group.userData.disposed) return;
+      try {
+        let hero = realisticCache.get(key);
+        if (!hero) {
+          hero = await window.Ara3D.createCharacter(
+            input.params,
+            {
+              animations: ['idle', 'walk', 'run'],
+              detail: qualityIndex === 0 ? 'medium' : 'low',
+              colors: input.colors
+            }
+          );
+          realisticCache.set(key, hero);
+          if (realisticCache.size > 10) {
+            const oldest = realisticCache.keys().next().value;
+            if (oldest !== key) realisticCache.delete(oldest);
+          }
+        }
+        const isClone = !!hero.__adsUsed;
+        hero.__adsUsed = true;
+        attachRealistic(group, cfg, hero, isClone);
+      } catch (error) {
+        console.warn('Não consegui gerar o personagem realista; mantendo o reserva.', error);
+        if (!realisticWarned && overlay) {
+          realisticWarned = true;
+          overlay.textContent = 'Não consegui baixar o gerador de personagens realistas. Mostrando o personagem reserva; verifique a internet e recarregue.';
+          overlay.classList.remove('hidden');
+        }
+      }
+    });
+  }
+
   function makeAvatar(name, color, config) {
+    const cfg = normalizeAvatarConfig(config, color);
+    const group = new THREE.Group();
+    const placeholder = makeProceduralAvatar(name, color, cfg);
+    group.add(placeholder);
+    group.userData.placeholder = placeholder;
+    group.userData.avatar = placeholder.userData.avatar;
+    const nameSprite = makeNameSprite(name, cfg.shirtColor);
+    nameSprite.scale.set(1.08, 0.27, 1);
+    nameSprite.position.y = 2.02;
+    nameSprite.visible = false;
+    group.add(nameSprite);
+    group.userData.nameSprite = nameSprite;
+    queueRealistic(group, name, cfg);
+    return group;
+  }
+
+  function animateRealistic(group, speed, dt, t) {
+    const data = group.userData.realistic;
+    data.speed = damp(data.speed, speed, 7, dt);
+    const s = data.speed;
+    const weights = {
+      idle: clamp(1 - s / 1.35, 0, 1),
+      walk: clamp(s / 1.35, 0, 1) * clamp(1 - Math.max(0, s - 1.9) / 1.7, 0, 1),
+      run: clamp((s - 1.9) / 1.7, 0, 1)
+    };
+    Object.keys(data.actions).forEach(function (id) {
+      data.actions[id].setEffectiveWeight(weights[id] || 0);
+    });
+    if (data.actions.walk) data.actions.walk.timeScale = clamp(s / 1.5, 0.55, 1.5);
+    if (data.actions.run) data.actions.run.timeScale = clamp(s / 3.7, 0.7, 1.35);
+    data.mixer.update(dt);
+    if (!data.isClone && data.hero.update) data.hero.update(dt);
+    if (data.isClone) {
+      const blinkCycle = (t + data.blinkOffset) % 3.9;
+      const blink = blinkCycle < 0.11 ? 1 : 0;
+      data.scene.traverse(function (object) {
+        if (object.isMesh && object.morphTargetDictionary) {
+          ['eyeBlinkLeft', 'eyeBlinkRight'].forEach(function (shape) {
+            const index = object.morphTargetDictionary[shape];
+            if (index !== undefined) object.morphTargetInfluences[index] = blink;
+          });
+        }
+      });
+    }
+    if (data.glasses && data.headBone) {
+      const position = new THREE.Vector3();
+      const quaternion = new THREE.Quaternion();
+      data.headBone.getWorldPosition(position);
+      data.headBone.getWorldQuaternion(quaternion);
+      const offset = new THREE.Vector3(0, 0.045, 0.105).applyQuaternion(quaternion);
+      position.add(offset);
+      data.scene.worldToLocal(position);
+      const sceneQuaternion = new THREE.Quaternion();
+      data.scene.getWorldQuaternion(sceneQuaternion);
+      data.glasses.position.copy(position);
+      data.glasses.quaternion.copy(sceneQuaternion.invert().multiply(quaternion));
+    }
+  }
+
+  function makeProceduralAvatar(name, color, config) {
     const cfg = normalizeAvatarConfig(config, color);
     const hash = hashCode(name + cfg.shirtColor + cfg.hairStyle);
     const random = seededRandom(hash);
@@ -1266,7 +1577,9 @@
   }
 
   function animateAvatar(group, speed, dt, t) {
-    if (!group || !group.userData.avatar) return;
+    if (!group) return;
+    if (group.userData.realistic) { animateRealistic(group, speed, dt, t); return; }
+    if (!group.userData.avatar) return;
     const parts = group.userData.avatar;
     parts.speed = damp(parts.speed, speed, 8, dt);
     const movingAmount = clamp(parts.speed / 3.2, 0, 1);
@@ -1299,6 +1612,16 @@
 
   function disposeAvatar(group) {
     if (!group) return;
+    group.userData.disposed = true;
+    const realistic = group.userData.realistic;
+    if (realistic) {
+      if (realistic.mixer) realistic.mixer.stopAllAction();
+      if (!realistic.isClone && realistic.hero.dispose) {
+        realistic.hero.dispose();
+        if (group.userData.realisticKey) realisticCache.delete(group.userData.realisticKey);
+      }
+      group.userData.realistic = null;
+    }
     group.traverse(function (child) {
       if (child.isMesh && child.userData.mergedAvatar && child.geometry) {
         child.geometry.dispose();
@@ -1312,8 +1635,9 @@
   }
 
   function buildLights() {
-    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x8a6a4a, 0.78));
-    sunLight = new THREE.DirectionalLight(0xfff1cf, 1.35);
+    const modernLights = Number(THREE.REVISION) >= 155;
+    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x8a6a4a, modernLights ? 1.05 : 0.78));
+    sunLight = new THREE.DirectionalLight(0xfff1cf, modernLights ? 2.25 : 1.35);
     sunLight.position.set(-10, 8.5, 2.5);
     sunLight.target.position.set(3.5, 0, -1);
     sunLight.castShadow = true;
@@ -1330,12 +1654,12 @@
     scene.add(sunLight.target);
     ceilingLights = [];
     [-4.5, 0, 4.5].forEach(function (x) {
-      const light = new THREE.PointLight(0xfff4d6, 0.42, 11, 1.65);
+      const light = new THREE.PointLight(0xfff4d6, modernLights ? 16 : 0.42, 11, 1.65);
       light.position.set(x, ROOM.height - 0.38, 0);
       scene.add(light);
       ceilingLights.push(light);
     });
-    const boardLight = new THREE.PointLight(0xdbeafe, 0.28, 8, 1.8);
+    const boardLight = new THREE.PointLight(0xdbeafe, modernLights ? 9 : 0.28, 8, 1.8);
     boardLight.position.set(0, 3.4, -3.4);
     scene.add(boardLight);
   }
@@ -1501,7 +1825,7 @@
   function buildBoardWall() {
     const boardCanvas = el('board');
     boardTexture = new THREE.CanvasTexture(boardCanvas);
-    boardTexture.encoding = THREE.sRGBEncoding;
+    if ('colorSpace' in boardTexture) boardTexture.colorSpace = THREE.SRGBColorSpace; else boardTexture.encoding = THREE.sRGBEncoding;
     boardTexture.anisotropy = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
 
     const frame = material(0x9a6a43, 0.58, 0.08);
@@ -1994,7 +2318,7 @@
       {
         name: 'Colega', color: '#2563eb', x: -1.25, z: 0.55, rot: Math.PI * 0.92,
         avatar: {
-          skinTone: '#7c4a2d', faceShape: 'round', eyeColor: '#2b1a12',
+          skinTone: '#7c4a2d', faceShape: 'round', eyeColor: '#2b1a12', bodyBase: 'male',
           hairStyle: 'curly', hairColor: '#17110d', glasses: 'round',
           bodyType: 'athletic', height: 1.04, outfit: 'jacket', shirtColor: '#2563eb',
           pantsStyle: 'jeans', pantsColor: '#111827', shoeStyle: 'sneakers',
@@ -2004,7 +2328,7 @@
       {
         name: 'Colega', color: '#db2777', x: 1.35, z: -1.55, rot: Math.PI * 1.08,
         avatar: {
-          skinTone: '#f2c49b', faceShape: 'oval', eyeColor: '#15803d',
+          skinTone: '#f2c49b', faceShape: 'oval', eyeColor: '#15803d', bodyBase: 'female',
           hairStyle: 'long', hairColor: '#6b3f22', glasses: 'none',
           bodyType: 'slim', height: 0.97, outfit: 'sweater', shirtColor: '#db2777',
           pantsStyle: 'jogger', pantsColor: '#334155', shoeStyle: 'slipons',
@@ -2051,7 +2375,7 @@
   function batchStaticGroup(group) {
     if (!group || !THREE.InstancedMesh || !THREE.Matrix4) return;
     group.updateMatrixWorld(true);
-    const inverse = new THREE.Matrix4().getInverse(group.matrixWorld);
+    const inverse = new THREE.Matrix4().copy(group.matrixWorld).invert();
     const buckets = new Map();
     const meshes = [];
     group.traverse(function (child) {
@@ -2526,7 +2850,7 @@
       alpha: true,
       powerPreference: 'high-performance'
     });
-    renderer.outputEncoding = THREE.sRGBEncoding;
+    if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace; else renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = true;
